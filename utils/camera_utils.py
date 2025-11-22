@@ -50,7 +50,6 @@ def loadCam(args, id, cam_info, resolution_scale, load_images=True):
     resized_sorted_segmap = None
 
     if len(cam_info.image.split()) > 3:
-        import torch
         resized_image_rgb = torch.cat([PILtoTorch(im, resolution) for im in cam_info.image.split()[:3]], dim=0)
         loaded_mask = PILtoTorch(cam_info.image.split()[3], resolution)
         gt_image = resized_image_rgb

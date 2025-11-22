@@ -23,7 +23,7 @@ from .data.dataset_mappers.entity_crop_dataset_mapper import EntityCropDatasetMa
 # models
 from .maskformer_model import MaskFormer
 from .cropformer_model import CropFormer
-from .test_time_augmentation import SemanticSegmentorWithTTA
+# from .test_time_augmentation import SemanticSegmentorWithTTA
 
 # evaluation
 from .evaluation.instance_evaluation import InstanceSegEvaluator

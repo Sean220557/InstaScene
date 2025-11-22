@@ -16,6 +16,8 @@ eval
 .chat/
 .idea
 *.so
-
+*.bin
+*.pth
+generation/models/
 
 !semantic_modules/CropFormer/mask2former/data

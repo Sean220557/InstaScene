@@ -8,7 +8,11 @@ from collections import defaultdict
 import matplotlib.colors as mcolors
 import matplotlib.pyplot as plt
 import numpy as np
-import open3d as o3d
+try:
+    import open3d as o3d
+    HAS_OPEN3D = True
+except ImportError:
+    HAS_OPEN3D = False
 import torch
 import tqdm
 from PIL import Image

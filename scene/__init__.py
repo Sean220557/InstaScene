@@ -57,8 +57,8 @@ class Scene:
             self.train_cameras[resolution_scale] = cameraList_from_camInfos(scene_info.train_cameras, resolution_scale,
                                                                             args, load_images)
 
-            # print("Loading Test Cameras")
-            # self.test_cameras[resolution_scale] = cameraList_from_camInfos(scene_info.test_cameras, resolution_scale,args)
+            print("Loading Test Cameras")
+            self.test_cameras[resolution_scale] = cameraList_from_camInfos(scene_info.test_cameras, resolution_scale,args, load_images)
 
         if not loaded_gaussian:
             self.gaussians.create_from_pcd(scene_info.point_cloud, self.cameras_extent)

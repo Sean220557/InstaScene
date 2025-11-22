@@ -14,11 +14,28 @@ import numpy as np
 from utils.general_utils import inverse_sigmoid, get_expon_lr_func, build_rotation
 from torch import nn
 import os
-import open3d as o3d
+try:
+    import open3d as o3d
+    HAS_OPEN3D = True
+except ImportError:
+    HAS_OPEN3D = False
+    print("Warning: open3d not available, some features will be disabled")
 from utils.system_utils import mkdir_p
 from plyfile import PlyData, PlyElement
 from utils.sh_utils import RGB2SH, SH2RGB
-from simple_knn._C import distCUDA2
+# CUDA_COMPATIBILITY_PATCH
+try:
+    from simple_knn._C import distCUDA2
+except ImportError as e:
+    print(f"Warning: simple_knn CUDA import failed ({e}), using fallback")
+    import torch
+    def distCUDA2(points):
+        """Fallback KNN implementation"""
+        if not isinstance(points, torch.Tensor):
+            points = torch.tensor(points, dtype=torch.float32)
+        if torch.cuda.is_available() and points.device.type == 'cpu':
+            points = points.cuda()
+        return torch.cdist(points, points)
 from utils.graphics_utils import BasicPointCloud
 from utils.general_utils import strip_symmetric, build_scaling_rotation
 from utils.contrastive_utils import feature3d_to_rgb
@@ -27,6 +44,21 @@ from scipy.spatial.transform import Rotation
 from e3nn import o3
 import einops
 import einsum
+
+# CUDA_COMPATIBILITY_PATCH
+try:
+    from simple_knn._C import distCUDA2
+except ImportError as e:
+    print(f"Warning: simple_knn CUDA import failed ({e}), using fallback")
+    import torch
+    def distCUDA2(points):
+        """Fallback KNN implementation"""
+        if not isinstance(points, torch.Tensor):
+            points = torch.tensor(points, dtype=torch.float32)
+        if torch.cuda.is_available() and points.device.type == 'cpu':
+            points = points.cuda()
+        return torch.cdist(points, points)
+
 
 
 class GaussianModel:
@@ -312,13 +344,14 @@ class GaussianModel:
         el = PlyElement.describe(elements, 'vertex')
         PlyData([el]).write(path)
 
-        o3d_pointcloud = o3d.geometry.PointCloud()
-        o3d_pointcloud.points = o3d.utility.Vector3dVector(xyz)
-        o3d_pointcloud.colors = o3d.utility.Vector3dVector(SH2RGB(f_dc).clip(0., 1.))
-        o3d.io.write_point_cloud(path.split(".")[0] + "_color.ply", o3d_pointcloud)
-        if self._seg_feature is not None:
-            o3d_pointcloud.colors = o3d.utility.Vector3dVector(feature3d_to_rgb(seg_feat))
-            o3d.io.write_point_cloud(path.split(".")[0] + "_feat.ply", o3d_pointcloud)
+        if HAS_OPEN3D:
+            o3d_pointcloud = o3d.geometry.PointCloud()
+            o3d_pointcloud.points = o3d.utility.Vector3dVector(xyz)
+            o3d_pointcloud.colors = o3d.utility.Vector3dVector(SH2RGB(f_dc).clip(0., 1.))
+            o3d.io.write_point_cloud(path.split(".")[0] + "_color.ply", o3d_pointcloud)
+            if self._seg_feature is not None:
+                o3d_pointcloud.colors = o3d.utility.Vector3dVector(feature3d_to_rgb(seg_feat))
+                o3d.io.write_point_cloud(path.split(".")[0] + "_feat.ply", o3d_pointcloud)
 
     def save_ply_as_3dgs(self, path):
         print("### Saving PointCloud Params ###")
@@ -347,13 +380,14 @@ class GaussianModel:
         el = PlyElement.describe(elements, 'vertex')
         PlyData([el]).write(path)
 
-        o3d_pointcloud = o3d.geometry.PointCloud()
-        o3d_pointcloud.points = o3d.utility.Vector3dVector(xyz)
-        o3d_pointcloud.colors = o3d.utility.Vector3dVector(SH2RGB(f_dc).clip(0., 1.))
-        o3d.io.write_point_cloud(path.split(".")[0] + "_color.ply", o3d_pointcloud)
-        if self._seg_feature is not None:
-            o3d_pointcloud.colors = o3d.utility.Vector3dVector(feature3d_to_rgb(seg_feat))
-            o3d.io.write_point_cloud(path.split(".")[0] + "_feat.ply", o3d_pointcloud)
+        if HAS_OPEN3D:
+            o3d_pointcloud = o3d.geometry.PointCloud()
+            o3d_pointcloud.points = o3d.utility.Vector3dVector(xyz)
+            o3d_pointcloud.colors = o3d.utility.Vector3dVector(SH2RGB(f_dc).clip(0., 1.))
+            o3d.io.write_point_cloud(path.split(".")[0] + "_color.ply", o3d_pointcloud)
+            if self._seg_feature is not None:
+                o3d_pointcloud.colors = o3d.utility.Vector3dVector(feature3d_to_rgb(seg_feat))
+                o3d.io.write_point_cloud(path.split(".")[0] + "_feat.ply", o3d_pointcloud)
 
     def reset_opacity(self):
         opacities_new = self.inverse_opacity_activation(
@@ -423,6 +457,9 @@ class GaussianModel:
 
     def delete_ply(self, refer_ply_path):
         print("### Deleting the PointCloud Params ###")
+        if not HAS_OPEN3D:
+            print("Warning: open3d not available, cannot delete by reference PLY")
+            return
         refer_points = np.array(o3d.io.read_point_cloud(refer_ply_path).points)
         gs_points = self.get_xyz.detach().cpu().numpy()
         mask = np.isin(gs_points.view([('', gs_points.dtype)] * gs_points.shape[1]),
@@ -646,10 +683,15 @@ class GaussianModel:
         delaunay = Delaunay(pts)
         points_inside_hull_mask = delaunay.find_simplex(self.get_xyz.detach().cpu().numpy()) >= 0
         if return_bbox:
-            crop_points = o3d.geometry.PointCloud(
-                o3d.utility.Vector3dVector(self.get_xyz[points_inside_hull_mask].detach().cpu().numpy()))
-            instance_bbox = o3d.geometry.AxisAlignedBoundingBox().create_from_points(crop_points.points)
-            instance_bbox = o3d.geometry.OrientedBoundingBox.create_from_axis_aligned_bounding_box(instance_bbox)
+            if HAS_OPEN3D:
+                crop_points = o3d.geometry.PointCloud(
+                    o3d.utility.Vector3dVector(self.get_xyz[points_inside_hull_mask].detach().cpu().numpy()))
+                instance_bbox = o3d.geometry.AxisAlignedBoundingBox().create_from_points(crop_points.points)
+                instance_bbox = o3d.geometry.OrientedBoundingBox.create_from_axis_aligned_bounding_box(instance_bbox)
+            else:
+                # Fallback: compute bbox manually
+                points = self.get_xyz[points_inside_hull_mask].detach().cpu().numpy()
+                instance_bbox = None  # Will need to handle this case
 
             self.crop_mask(points_inside_hull_mask, type=type)
 

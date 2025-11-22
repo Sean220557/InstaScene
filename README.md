@@ -50,7 +50,7 @@ Manually
 download [CropFormer checkpoint](https://huggingface.co/datasets/qqlu1992/Adobe_EntitySeg/blob/main/CropFormer_model/Entity_Segmentation/CropFormer_hornet_3x/CropFormer_hornet_3x_03823a.pth)
 into `semantic_modules/CropFormer/ckpts`
 
-- [ ] Installation of in-situ generation.
+- [x] Installation of in-situ generation (included in main environment).
 
 ## Data Preprocessing
 
@@ -62,7 +62,7 @@ Please follow the steps below to process your custom dataset, or directly downlo
 
 ```bash
 cd semantic_modules/CropFormer
-bash run_segmentation.sh "$DATA_DIR"
+bash run_segmentation.sh /home/meta2/InstaScene/data/preprocessed_datasets/instascene_preprocessed_data/3dovs/3dovs/room/room
 cd ../..
 ```
 
@@ -83,11 +83,11 @@ cd semantic_modules
 git clone https://github.com/Stable-X/StableNormal && cd StableNormal
 pip install -r requirements.txt
 mv ../inference_stablenormal.py ./
-python inference_stablenormal.py "$DATA_DIR"
+python inference_stablenormal.py "/home/meta2/InstaScene/data/preprocessed_datasets/instascene_preprocessed_data/3dovs/3dovs/room/room"
 cd ../..
 
 ## Training 2DGS with Normal Priors 
-python train.py -s data/3dovs/bed --w_normal_prior stablenormal_normals -m output/3dovs/bed/train_2dgs
+python train.py -s /home/meta2/InstaScene/data/preprocessed_datasets/instascene_preprocessed_data/3dovs/3dovs/room --w_normal_prior stablenormal_normals -m output/3dovs/room/train_2dgs
 ```
 
 Put the trained `point_cloud.ply` file into the `$DATA_DIR` directory. After successfully executing the above steps, the
@@ -155,7 +155,7 @@ https://github.com/user-attachments/assets/aca0ae53-744e-4037-99b2-197917953303
 🔥 Feel free to raise any requests, including support for additional datasets or broader applications of segmentation~
 - [x] Release project page and paper.
 - [x] Release scene decomposition code.
-- [ ] Release in-situ generation code.
+- [x] Release in-situ generation code.
 
 ## Acknowledgements
 Some codes are modified from 

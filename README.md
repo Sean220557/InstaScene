@@ -151,6 +151,19 @@ https://github.com/user-attachments/assets/e99dc104-4233-4808-8b51-a9fc5f60418f
 
 https://github.com/user-attachments/assets/aca0ae53-744e-4037-99b2-197917953303
 
+## In-Situ Generation
+
+```bash
+python scripts/run_in_situ_generation.py \
+    --ply_path output/lerf/figurines/train_semanticgs/point_cloud/iteration_10000/point_cloud.ply \
+    --source_path data/preprocessed_datasets/instascene_preprocessed_data/lerf/figurines \
+    --prompt "a toy figurine" \
+    --output_dir output/in_situ_results/figurines \
+    --instance_id 1 \
+    --num_completion_views 4 \
+    --optimization_iterations 200
+```
+
 ## ToDos
 🔥 Feel free to raise any requests, including support for additional datasets or broader applications of segmentation~
 - [x] Release project page and paper.

@@ -154,7 +154,7 @@ https://github.com/user-attachments/assets/aca0ae53-744e-4037-99b2-197917953303
 ## In-Situ Generation
 
 ```bash
-python scripts/run_in_situ_generation.py \
+python run_in_situ.py \
     --ply_path output/lerf/figurines/train_semanticgs/point_cloud/iteration_10000/point_cloud.ply \
     --source_path data/preprocessed_datasets/instascene_preprocessed_data/lerf/figurines \
     --prompt "a toy figurine" \
